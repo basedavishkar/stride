@@ -1,0 +1,138 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Brand tokens - PREMIUM MONEY VIBES */
+  --brand-purple: #9d7ff5;
+  --brand-green: #2ef5b1;
+  --brand-gold: #ffd700;
+  --brand-emerald: #10b981;
+  --brand-amber: #f59e0b;
+
+  /* Dark luxe theme */
+  --bg: #0a0b14;
+  --bg-rich: #0f1117;
+  --panel: rgba(20, 25, 40, 0.85);
+  --panel-solid: #14192b;
+  --panel-glow: rgba(157, 127, 245, 0.08);
+  --fg: #ffffff;
+  --muted: #a8b4d1;
+  --border: rgba(255, 255, 255, 0.12);
+
+  /* Premium effects */
+  --shadow-soft: 0 30px 90px -40px rgba(157, 127, 245, 0.75);
+  --shadow-gold: 0 20px 60px -20px rgba(255, 215, 0, 0.45);
+  --glow-purple: 0 0 50px rgba(157, 127, 245, 0.5);
+  --glow-gold: 0 0 60px rgba(255, 215, 0, 0.5);
+  --glow-green: 0 0 45px rgba(46, 245, 177, 0.4);
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+}
+
+html, body { height: 100%; }
+
+body {
+  background:
+    radial-gradient(1400px 700px at 50% -15%, rgba(255, 215, 0, 0.22), transparent),
+    radial-gradient(1000px 600px at 20% 15%, rgba(255, 215, 0, 0.14), transparent),
+    radial-gradient(800px 400px at 50% 100%, rgba(255, 233, 125, 0.10), transparent),
+    linear-gradient(180deg, var(--bg) 0%, var(--bg-rich) 100%);
+  color: var(--fg);
+  font-feature-settings: "rlig" 1, "calt" 1;
+  min-height: 100vh;
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* Animated starfield with depth */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background-image:
+    radial-gradient(2px 2px at 20% 30%, rgba(255, 215, 0, 0.6) 0, transparent 50%),
+    radial-gradient(1px 1px at 60% 70%, rgba(255, 255, 255, 0.5) 0, transparent 50%),
+    radial-gradient(2px 2px at 80% 10%, rgba(157, 127, 245, 0.5) 0, transparent 50%),
+    radial-gradient(1px 1px at 10% 90%, rgba(46, 245, 177, 0.4) 0, transparent 50%),
+    radial-gradient(1px 1px at 90% 50%, rgba(255, 255, 255, 0.3) 0, transparent 50%);
+  opacity: 0.4;
+  pointer-events: none;
+  z-index: 0;
+  animation: twinkle 4s ease-in-out infinite;
+}
+
+
+/* Utilities */
+@layer utilities {
+  .text-gradient {
+    background: linear-gradient(135deg, #b48c00, #ffd700, #fff1a8);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: shimmerText 3s ease-in-out infinite;
+  }
+  .text-gold {
+    background: linear-gradient(135deg, #ffd700, #ffed4e, #ffd700);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: 0 0 30px rgba(255, 215, 0, 0.5);
+  }
+  .text-money {
+    color: #2ef5b1;
+    text-shadow: 0 0 20px rgba(46, 245, 177, 0.6), 0 0 40px rgba(46, 245, 177, 0.3);
+    font-weight: 700;
+  }
+}
+
+/* Keyframes - GAME VIBES */
+@keyframes pop { 0% { transform: scale(.98) } 50% { transform: scale(1.02) } 100% { transform: scale(1) } }
+@keyframes floaty { 0% { transform: translateY(0px) } 50% { transform: translateY(-6px) } 100% { transform: translateY(0px) } }
+@keyframes twinkle {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 0.7; }
+}
+@keyframes floatMoney {
+  0% { bottom: -10%; left: 10%; opacity: 0; transform: rotate(0deg) scale(0.8); }
+  25% { opacity: 0.6; transform: rotate(180deg) scale(1); }
+  50% { left: 30%; opacity: 0.8; transform: rotate(360deg) scale(1.1); }
+  75% { opacity: 0.5; transform: rotate(540deg) scale(0.9); }
+  100% { bottom: 110%; left: 50%; opacity: 0; transform: rotate(720deg) scale(0.7); }
+}
+@keyframes shimmerText {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 20px rgba(157, 127, 245, 0.3); }
+  50% { box-shadow: 0 0 40px rgba(157, 127, 245, 0.6), 0 0 60px rgba(255, 215, 0, 0.3); }
+}
+@keyframes float-coin {
+  0% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-10px) rotate(180deg); }
+  100% { transform: translateY(0) rotate(360deg); }
+}
+@keyframes money-rain {
+  0% { transform: translateY(-100%) rotate(0deg); opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { transform: translateY(100vh) rotate(360deg); opacity: 0; }
+}
+
+/**** Base elements ****/
+@layer base {
+  :root {
+    --radius: 14px;
+  }
+  * { @apply border-border; }
+  body { @apply font-sans antialiased; }
+}
