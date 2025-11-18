@@ -1,11 +1,12 @@
 "use client"
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { addExpense } from '@/lib/mock/store'
 import { getMockUserId } from '@/lib/mock/session'
 import { completeQuest } from '@/lib/quests/engine'
+import { CloseButton } from '@/components/ui/CloseButton'
 
 export function ExpenseQuickAdd({ open, onClose }: { open: boolean; onClose: () => void }) {
   const uid = getMockUserId()
@@ -13,6 +14,14 @@ export function ExpenseQuickAdd({ open, onClose }: { open: boolean; onClose: () 
   const [category, setCategory] = useState('General')
   const [note, setNote] = useState('')
   if (!open) return null
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
 
   function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -26,9 +35,15 @@ export function ExpenseQuickAdd({ open, onClose }: { open: boolean; onClose: () 
   }
 
   return (
-    <div className="fixed inset-0 z-[70] grid place-items-center bg-black/40 p-4">
-      <div className="w-full max-w-md rounded-2xl border border-border bg-[var(--panel)] p-5 shadow-card">
-        <div className="mb-3 text-lg font-display font-bold">Add Expense</div>
+    <div className="fixed inset-0 z-[70] grid place-items-center bg-black/40 p-4" onClick={onClose}>
+      <div
+        className="relative w-full max-w-md rounded-2xl border border-border bg-[var(--panel)] p-5 shadow-card"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="mb-3 flex items-start justify-between gap-4">
+          <div className="text-lg font-display font-bold">Add Expense</div>
+          <CloseButton onClick={onClose} />
+        </div>
         <form onSubmit={submit} className="space-y-3">
           <Input type="number" step="0.01" placeholder="Amount" value={amount} onChange={(e) => setAmount(e.target.value)} />
           <select

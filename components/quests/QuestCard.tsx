@@ -18,9 +18,13 @@ function Emoji({ action }: { action: DailyQuest['action'] }) {
   return <span className="text-lg">{map[action]}</span>
 }
 
-export function QuestCard({ quest }: { quest: DailyQuest }) {
+type QuestCardProps = {
+  quest: DailyQuest
+  onOpenDetails?: (quest: DailyQuest) => void
+}
+
+export function QuestCard({ quest, onOpenDetails }: QuestCardProps) {
   const [status, setStatus] = useState(quest.status)
-  const [flying, setFlying] = useState(false)
   const [flipping, setFlipping] = useState(false)
   const rootRef = useRef<HTMLDivElement | null>(null)
 
@@ -28,8 +32,6 @@ export function QuestCard({ quest }: { quest: DailyQuest }) {
 
   async function onComplete() {
     if (status === 'completed') return
-    setFlying(true)
-    setTimeout(() => setFlying(false), 900)
     const res = completeQuest(quest.id)
     if (res.ok) {
       setStatus('completed')
@@ -42,27 +44,46 @@ export function QuestCard({ quest }: { quest: DailyQuest }) {
   const completed = status === 'completed'
 
   return (
-    <Card ref={rootRef} className={`relative transition-all will-change-transform ${completed ? 'border-brand-green/50 bg-brand-green/5' : ''} ${flipping ? 'animate-flip' : ''}`}>
-      <CardContent className="flex items-center gap-4 py-4">
-        <div className={`grid h-10 w-10 place-items-center rounded-lg border ${completed ? 'border-brand-green bg-brand-green/10' : 'border-border bg-white'}`}>
+    <Card
+      ref={rootRef}
+      className={`relative overflow-hidden rounded-[32px] border-transparent ring-1 ring-white/10 bg-white/8 shadow-[0_22px_70px_rgba(6,6,24,0.4)] backdrop-blur-2xl transition-transform duration-300 will-change-transform hover:-translate-y-0.5 hover:scale-[1.01] ${
+        completed ? 'ring-[#f6c65b]/45' : ''
+      } ${flipping ? 'animate-flip' : ''}`}
+    >
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_-20%,rgba(246,198,91,0.18),transparent_70%)]" />
+      <CardContent className="relative z-10 flex items-center gap-5 py-5">
+        <div
+          className={`grid h-12 w-12 place-items-center rounded-2xl border border-white/15 bg-[radial-gradient(circle_at_30%_20%,rgba(255,239,196,0.18),transparent_68%)] text-xl shadow-[0_12px_30px_rgba(6,6,28,0.35)] ${
+            completed ? 'ring-1 ring-[#f6c65b]/40' : ''
+          }`}
+        >
           <Emoji action={quest.action} />
         </div>
         <div className="flex-1">
-          <div className="flex items-center justify-between">
-            <div className="font-medium">{quest.title}</div>
-            <div className="text-xs">+{quest.xp} XP</div>
+          <div className="flex items-center justify-between gap-3">
+            <div className="font-medium tracking-tight">{quest.title}</div>
+            <div className="text-xs font-semibold text-[#f6c65b]">+{quest.xp} pts</div>
           </div>
-          <div className="text-sm text-muted">{quest.description}</div>
+          <div className="text-sm text-white/65">{quest.description}</div>
         </div>
         {completed ? (
-          <div className="rounded-lg border border-brand-green/40 bg-brand-green/10 px-3 py-1 text-sm">Completed ✅</div>
-        ) : (
-          <Button onClick={onComplete}>Complete</Button>
-        )}
-        {flying && (
-          <div className="pointer-events-none absolute left-1/2 -translate-x-1/2 -top-3 translate-y-0 animate-fly text-sm font-semibold text-brand-gold">
-            +{quest.xp} XP ✨
+          <div className="rounded-full border border-[#f6c65b]/40 bg-[#f6c65b]/10 px-3 py-1 text-xs font-semibold text-[#f6c65b] animate-glow">
+            Completed
           </div>
+        ) : (
+          <Button
+            variant="secondary"
+            onClick={() => (onOpenDetails ? onOpenDetails(quest) : onComplete())}
+            className="hover:animate-quest-pulse"
+          >
+            {quest.action === 'savings'
+              ? 'Add savings'
+              : quest.action === 'expense'
+                ? 'Log expense'
+                : quest.action === 'debt'
+                  ? 'Pay debt'
+                  : 'Open action'}
+          </Button>
         )}
       </CardContent>
     </Card>

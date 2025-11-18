@@ -1,5 +1,12 @@
 "use client"
 
+import {
+  recordDebtPaymentHighlight,
+  recordFriendHighlight,
+  recordNetWorthHighlight,
+  recordSavingsHighlight,
+} from '@/lib/mock/highlights'
+
 type Profile = {
   id: string
   currency: string
@@ -12,6 +19,25 @@ type Profile = {
   total_debt?: number
   net_worth?: number
   cash_balance?: number
+  unlocked_cosmetics?: string[]
+  tower_skin?: string
+  sprite_mood?: string
+  xp_trail?: string
+  display_name?: string
+  avatar?: string
+}
+
+export type FriendInvite = {
+  code: string
+  inviter_id: string
+  inviter_name: string
+  created_at: string
+}
+
+export type FriendConnection = {
+  friend_id: string
+  friend_name: string
+  since: string
 }
 
 type Goal = {
@@ -39,6 +65,8 @@ type MockDB = {
   expenses: Record<string, Expense[]>
   netWorthHistory: Record<string, { date: string; value: number }[]>
   badges: Record<string, string[]>
+  friends: Record<string, FriendConnection[]>
+  friendInvites: Record<string, FriendInvite>
 }
 
 const KEY = 'stride_mock_db'
@@ -55,14 +83,20 @@ function getDB(): MockDB {
       if (!parsed.expenses) parsed.expenses = {}
       if (!parsed.netWorthHistory) parsed.netWorthHistory = {}
       if (!parsed.badges) parsed.badges = {}
+      if (!parsed.friends) parsed.friends = {}
+      if (!parsed.friendInvites) parsed.friendInvites = {}
       return parsed as MockDB
     }
   } catch {}
-  return { profiles: {}, goals: {}, debts: {}, expenses: {}, netWorthHistory: {}, badges: {} }
+  return { profiles: {}, goals: {}, debts: {}, expenses: {}, netWorthHistory: {}, badges: {}, friends: {}, friendInvites: {} }
 }
 
 function setDB(db: MockDB) {
   try { localStorage.setItem(KEY, JSON.stringify(db)) } catch {}
+}
+
+function emit(name: string, detail?: any) {
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(name, { detail }))
 }
 
 export function upsertProfile(userId: string, patch: Partial<Profile>) {
@@ -78,9 +112,16 @@ export function upsertProfile(userId: string, patch: Partial<Profile>) {
     total_savings: 0,
     total_debt: 0,
     net_worth: 0,
+    unlocked_cosmetics: [],
+    tower_skin: 'tower-classic',
+    sprite_mood: 'sprite-default',
+    xp_trail: 'trail-aurora',
+    display_name: 'Stride Explorer',
+    avatar: '🦊',
   }
   db.profiles[userId] = { ...before, ...patch, id: userId }
   setDB(db)
+  emit('profile:update', { userId, profile: db.profiles[userId] })
 }
 
 export function getProfile(userId: string): Profile | undefined {
@@ -117,7 +158,10 @@ export function addSavings(userId: string, amount: number) {
   p.total_savings = (p.total_savings ?? 0) + inc
   db.profiles[userId] = p
   setDB(db)
-  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('savings:update'))
+  emit('savings:update')
+  if (inc > 0) {
+    recordSavingsHighlight(userId, inc, p.total_savings ?? 0)
+  }
 }
 
 export function addDebtPayment(userId: string, amount: number) {
@@ -130,7 +174,10 @@ export function addDebtPayment(userId: string, amount: number) {
   p.total_debt = d.remaining
   db.profiles[userId] = p
   setDB(db)
-  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('debt:update'))
+  emit('debt:update')
+  if (pay > 0) {
+    recordDebtPaymentHighlight(userId, pay, p.total_debt ?? 0)
+  }
 }
 
 export function addExpense(userId: string, expense: Omit<Expense, 'id' | 'user_id' | 'created_at'> & { created_at?: string }) {
@@ -146,7 +193,7 @@ export function addExpense(userId: string, expense: Omit<Expense, 'id' | 'user_i
   }
   db.expenses[userId] = [e, ...list].slice(0, 200)
   setDB(db)
-  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('expenses:update'))
+  emit('expenses:update')
 }
 
 export function getRecentExpenses(userId: string, limit = 10): Expense[] {
@@ -171,16 +218,22 @@ export function setCashBalance(userId: string, amount: number) {
   p.cash_balance = Math.round((Number(amount) || 0) * 100) / 100
   db.profiles[userId] = p
   setDB(db)
-  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('cash:update'))
+  emit('cash:update')
 }
 
 export function setNetWorth(userId: string, value: number) {
   const db = getDB()
   const p = db.profiles[userId] ?? ({ id: userId, currency: 'USD' } as Profile)
-  p.net_worth = Math.round((Number(value) || 0) * 100) / 100
+  const previous = p.net_worth ?? 0
+  const next = Math.round((Number(value) || 0) * 100) / 100
+  p.net_worth = next
   db.profiles[userId] = p
   setDB(db)
-  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('networth:update', { detail: p.net_worth }))
+  emit('networth:update', p.net_worth)
+  const delta = Math.round((next - previous) * 100) / 100
+  if (delta !== 0) {
+    recordNetWorthHighlight(userId, delta, next)
+  }
 }
 
 export function getNetWorth(userId: string): number {
@@ -203,13 +256,79 @@ export function recordNetWorthSnapshot(userId: string, date: string, value: numb
   else list.unshift({ date, value: rounded })
   db.netWorthHistory[userId] = list.slice(0, 60)
   setDB(db)
-  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('networth:history'))
+  emit('networth:history')
 }
 
 // Badges APIs
 export function getUnlockedBadges(userId: string): string[] {
   const db = getDB()
   return db.badges[userId] ?? []
+}
+
+function addFriendConnection(db: MockDB, userId: string, friendId: string, friendName: string) {
+  if (!db.friends[userId]) db.friends[userId] = []
+  const exists = db.friends[userId]!.some((edge) => edge.friend_id === friendId)
+  if (exists) return
+  db.friends[userId] = [{ friend_id: friendId, friend_name: friendName, since: new Date().toISOString() }, ...(db.friends[userId] ?? [])].slice(0, 50)
+}
+
+export function createFriendInvite(userId: string): FriendInvite | null {
+  if (!userId) return null
+  const db = getDB()
+  const profile = db.profiles[userId]
+  const inviterName = profile?.display_name || profile?.focus || 'Stride Explorer'
+  const code = (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID().replace(/-/g, '').slice(0, 10)
+    : Math.random().toString(36).slice(2, 12)).toUpperCase()
+  const invite: FriendInvite = {
+    code,
+    inviter_id: userId,
+    inviter_name: inviterName,
+    created_at: new Date().toISOString(),
+  }
+  db.friendInvites[code] = invite
+  setDB(db)
+  emit('friends:invite', invite)
+  return invite
+}
+
+export function getFriendInvite(code: string): FriendInvite | undefined {
+  if (!code) return undefined
+  return getDB().friendInvites[code]
+}
+
+export function getFriends(userId: string): FriendConnection[] {
+  if (!userId) return []
+  const db = getDB()
+  return db.friends[userId] ?? []
+}
+
+export function acceptFriendInvite(code: string, acceptorId: string, acceptorName: string): { ok: boolean; error?: string; inviterId?: string } {
+  if (!code || !acceptorId) return { ok: false, error: 'Missing information' }
+  const db = getDB()
+  const invite = db.friendInvites[code]
+  if (!invite) return { ok: false, error: 'Invite not found or expired' }
+  if (invite.inviter_id === acceptorId) {
+    delete db.friendInvites[code]
+    setDB(db)
+    emit('friends:update')
+    return { ok: false, error: 'You cannot accept your own invite' }
+  }
+
+  const inviterProfile = db.profiles[invite.inviter_id]
+  const inviterName = inviterProfile?.display_name || invite.inviter_name || 'Stride Friend'
+  const cleanAcceptorName = acceptorName || db.profiles[acceptorId]?.display_name || 'New Challenger'
+
+  addFriendConnection(db, invite.inviter_id, acceptorId, cleanAcceptorName)
+  addFriendConnection(db, acceptorId, invite.inviter_id, inviterName)
+
+  recordFriendHighlight(invite.inviter_id, cleanAcceptorName)
+  recordFriendHighlight(acceptorId, inviterName)
+
+  delete db.friendInvites[code]
+  setDB(db)
+  emit('friends:update')
+  return { ok: true, inviterId: invite.inviter_id }
 }
 
 export function unlockBadgeId(userId: string, badgeId: string) {
@@ -222,5 +341,84 @@ export function unlockBadgeId(userId: string, badgeId: string) {
       window.dispatchEvent(new CustomEvent('badges:update'))
       window.dispatchEvent(new CustomEvent('badge:unlock', { detail: { id: badgeId } }))
     }
+  }
+}
+
+export function clearMockDatabase() {
+  try { localStorage.removeItem(KEY) } catch {}
+  if (typeof window !== 'undefined') {
+    const resetProgress = { xp: 0, coins: 0, level: 1 }
+    window.dispatchEvent(new CustomEvent('progression:update', { detail: resetProgress }))
+    window.dispatchEvent(new CustomEvent('networth:update', { detail: 0 }))
+    window.dispatchEvent(new CustomEvent('savings:update'))
+    window.dispatchEvent(new CustomEvent('debt:update'))
+    window.dispatchEvent(new CustomEvent('expenses:update'))
+    window.dispatchEvent(new CustomEvent('badges:update'))
+    window.dispatchEvent(new CustomEvent('cosmetics:update'))
+  }
+}
+
+export type CosmeticSlot = 'tower_skin' | 'sprite_mood' | 'xp_trail'
+
+export function getUnlockedCosmetics(userId: string): string[] {
+  const db = getDB()
+  const profile = db.profiles[userId]
+  return profile?.unlocked_cosmetics ?? []
+}
+
+export function unlockCosmetic(userId: string, cosmeticId: string) {
+  const db = getDB()
+  const profile: Profile = db.profiles[userId] ?? {
+    id: userId,
+    currency: 'USD',
+    xp: 0,
+    coins: 0,
+    streak: 0,
+    total_savings: 0,
+    total_debt: 0,
+    net_worth: 0,
+    unlocked_cosmetics: [],
+    tower_skin: 'tower-classic',
+    sprite_mood: 'sprite-default',
+    xp_trail: 'trail-aurora',
+  }
+  const list = profile.unlocked_cosmetics ?? []
+  if (!list.includes(cosmeticId)) {
+    profile.unlocked_cosmetics = [cosmeticId, ...list]
+    db.profiles[userId] = profile
+    setDB(db)
+    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('cosmetics:update'))
+  }
+}
+
+export function setCosmeticSelection(userId: string, slot: CosmeticSlot, cosmeticId: string) {
+  const db = getDB()
+  const profile: Profile = db.profiles[userId] ?? {
+    id: userId,
+    currency: 'USD',
+    xp: 0,
+    coins: 0,
+    streak: 0,
+    total_savings: 0,
+    total_debt: 0,
+    net_worth: 0,
+    unlocked_cosmetics: [],
+    tower_skin: 'tower-classic',
+    sprite_mood: 'sprite-default',
+    xp_trail: 'trail-aurora',
+  }
+  profile[slot] = cosmeticId
+  db.profiles[userId] = profile
+  setDB(db)
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('cosmetics:update'))
+}
+
+export function getCosmeticSelection(userId: string): { tower_skin: string; sprite_mood: string; xp_trail: string } {
+  const db = getDB()
+  const profile = db.profiles[userId]
+  return {
+    tower_skin: profile?.tower_skin ?? 'tower-classic',
+    sprite_mood: profile?.sprite_mood ?? 'sprite-default',
+    xp_trail: profile?.xp_trail ?? 'trail-aurora',
   }
 }

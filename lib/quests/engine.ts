@@ -64,11 +64,11 @@ function getUserState(): [Root, string, UserQuestState] {
   return [root, uid, state]
 }
 
-function setUserState(root: Root, uid: string, state: UserQuestState) {
+function setUserState(root: Root, uid: string, state: UserQuestState, opts?: { silent?: boolean }) {
   if (!uid) return
   root[uid] = state
   setRoot(root)
-  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('quests:update'))
+  if (!opts?.silent && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('quests:update'))
 }
 
 function pick3(): DailyQuest[] {
@@ -80,7 +80,7 @@ function pick3(): DailyQuest[] {
   return arr.slice(0, 3).map((q) => ({ ...q, status: 'pending' as const }))
 }
 
-export function generateDailyQuests() {
+export function generateDailyQuests(silent = false) {
   const [root, uid, state] = getUserState()
   const day = todayStr()
   if (!uid) return []
@@ -88,11 +88,11 @@ export function generateDailyQuests() {
   if (state.lastCompletedDate && state.lastCompletedDate !== day && !isYesterday(state.lastCompletedDate, day)) {
     state.streak = 0
     upsertProfile(uid, { streak: 0 })
-    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('streak:update', { detail: 0 }))
+    if (!silent && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('streak:update', { detail: 0 }))
   }
   if (!state.byDate[day]) {
     state.byDate[day] = { quests: pick3(), bonusAwarded: false }
-    setUserState(root, uid, state)
+    setUserState(root, uid, state, { silent })
   }
   return state.byDate[day].quests
 }
@@ -101,7 +101,7 @@ export function getTodayQuests(): DailyQuest[] {
   const [root, uid, state] = getUserState()
   if (!uid) return []
   const day = todayStr()
-  if (!state.byDate[day]) return generateDailyQuests()
+  if (!state.byDate[day]) return generateDailyQuests(true)
   return state.byDate[day].quests
 }
 
@@ -176,7 +176,7 @@ export function completeQuest(questId: string) {
 }
 
 export function useQuests() {
-  const [quests, setQuests] = useState<DailyQuest[]>(getTodayQuests())
+  const [quests, setQuests] = useState<DailyQuest[]>([])
   useEffect(() => {
     setQuests(getTodayQuests())
     const onU = () => setQuests(getTodayQuests())
@@ -187,7 +187,7 @@ export function useQuests() {
 }
 
 export function useStreak() {
-  const [streak, setStreak] = useState<number>(getStreak())
+  const [streak, setStreak] = useState<number>(0)
   useEffect(() => {
     setStreak(getStreak())
     const onU = (e: Event) => setStreak((e as CustomEvent).detail ?? getStreak())

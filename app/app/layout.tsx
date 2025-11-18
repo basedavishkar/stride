@@ -1,23 +1,26 @@
+"use client"
 import { Navbar } from '@/components/ui/navbar'
-import Link from 'next/link'
-import { LevelUpToast } from '@/components/progression/LevelUpToast'
-import { BadgesInit } from '@/components/badges/BadgesInit'
+import { AppSidebar } from '@/components/ui/AppSidebar'
+import { ActivityRail } from '@/components/ui/ActivityRail'
+import { WorldBackground } from '@/components/world/WorldBackground'
 
 export default function AppShellLayout({ children }: { children: React.ReactNode }) {
+  const outerContainer = 'flex h-screen w-full items-stretch gap-4 overflow-hidden px-3 sm:px-6 lg:gap-8 lg:px-8'
   return (
-    <div className="min-h-screen">
-      <Navbar />
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 py-8">
-        <nav className="mb-6 flex items-center gap-2 text-sm">
-          <Link href="/app/home" className="rounded-lg border border-border bg-white px-3 py-1.5 hover:bg-[#ffd700]/10">Home</Link>
-          <Link href="/app/quests" className="rounded-lg border border-border bg-white px-3 py-1.5 hover:bg-[#ffd700]/10">Quests</Link>
-          <Link href="/app/tower" className="rounded-lg border border-border bg-white px-3 py-1.5 hover:bg-[#ffd700]/10">Tower</Link>
-          <Link href="/app/badges" className="rounded-lg border border-border bg-white px-3 py-1.5 hover:bg-[#ffd700]/10">Badges</Link>
-        </nav>
-        {children}
+    <div className="relative h-screen overflow-hidden overflow-x-hidden bg-[var(--bg)] text-white">
+      <WorldBackground />
+      <div className="relative z-10 flex h-screen flex-col overflow-hidden">
+        <div className="lg:hidden">
+          <Navbar />
+        </div>
+        <div className={outerContainer}>
+          <AppSidebar />
+          <main className="relative my-4 flex-1 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] shadow-[var(--shadow-soft)]">
+            {children}
+          </main>
+          <ActivityRail />
+        </div>
       </div>
-      <LevelUpToast />
-      <BadgesInit />
     </div>
   )
 }

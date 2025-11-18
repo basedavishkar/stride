@@ -8,9 +8,10 @@ import { Progress } from '@/components/ui/progress'
 import { addDebtPayment, getDebt } from '@/lib/mock/store'
 import { getMockUserId } from '@/lib/mock/session'
 import { completeQuest } from '@/lib/quests/engine'
-import { confettiBurst, pop } from '@/lib/animations'
+import { pop } from '@/lib/animations'
+import { cn } from '@/lib/utils'
 
-export function DebtCard({ openPayment }: { openPayment?: boolean }) {
+export function DebtCard({ openPayment, className }: { openPayment?: boolean; className?: string }) {
   const uid = getMockUserId()
   const [version, setVersion] = useState(0)
   const [showInput, setShowInput] = useState(!!openPayment)
@@ -58,46 +59,40 @@ export function DebtCard({ openPayment }: { openPayment?: boolean }) {
     e.preventDefault()
     const v = parseFloat(amount || '0') || 0
     if (v <= 0) return
-    const prevRemaining = d.remaining
     addDebtPayment(userId, v)
     completeQuest('pay-debt')
     if (barRef.current) pop(barRef.current)
-    // Confetti on milestone
-    const after = getDebt(userId)!
-    const crossedZero = after.remaining === 0 && prevRemaining > 0
-    const beforeP = Math.floor(((d.total - prevRemaining) / Math.max(1, d.total)) * 100)
-    const afterP = Math.floor(((d.total - after.remaining) / Math.max(1, d.total)) * 100)
-    const crossedQuarter = Math.floor(beforeP / 25) < Math.floor(afterP / 25)
-    if (crossedZero || crossedQuarter) await confettiBurst({ y: 0.25 })
     setAmount('')
     setShowInput(false)
   }
 
   return (
-    <Card>
+    <Card className={cn("relative h-full overflow-hidden border border-white/12 bg-white/[0.035] shadow-[var(--shadow-soft)]", className)}>
       <CardHeader>
         <div className="flex items-center justify-between">
-          <CardTitle>Debt</CardTitle>
-          <div className="text-sm text-muted">Remaining: ${d.remaining.toFixed(2)}</div>
+          <CardTitle className="text-2xl">Debt</CardTitle>
+          <div className="rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[10px] uppercase tracking-[0.35em] text-white/55">
+            Paid down: {Math.floor(pct)}%
+          </div>
         </div>
       </CardHeader>
       <CardContent>
         <div ref={barRef}>
           <div className="flex items-center justify-between text-sm">
             <span>Total: ${d.total.toFixed(2)}</span>
-            <span className="text-muted">{Math.floor(pct)}%</span>
+            <span className="text-white/70">Remaining: ${d.remaining.toFixed(2)}</span>
           </div>
-          <div className="mt-2"><Progress value={pct} /></div>
+          <div className="mt-2"><Progress value={pct} variant="danger" /></div>
         </div>
         {showInput ? (
           <form onSubmit={submitPayment} className="mt-4 flex gap-2">
             <Input type="number" step="0.01" placeholder="Payment amount" value={amount} onChange={(e) => setAmount(e.target.value)} />
-            <Button type="submit">Pay</Button>
+            <Button type="submit" className="hover:animate-pop">Pay</Button>
             <Button type="button" variant="ghost" onClick={() => setShowInput(false)}>Cancel</Button>
           </form>
         ) : (
           <div className="mt-4">
-            <Button variant="secondary" onClick={() => setShowInput(true)}>Add debt payment</Button>
+            <Button variant="secondary" onClick={() => setShowInput(true)} className="hover:animate-pop">Add debt payment</Button>
           </div>
         )}
       </CardContent>

@@ -17,6 +17,11 @@ function computeLevel(xp: number) {
   return Math.floor(xp / LEVEL_XP) + 1
 }
 
+function computeProgressPercent(xp: number) {
+  const pct = ((xp % LEVEL_XP) / LEVEL_XP) * 100
+  return Math.max(0, Math.min(100, pct))
+}
+
 function getUserId(): string | null {
   return getMockUserId()
 }
@@ -31,6 +36,10 @@ function getState(): ProgressState {
   return { xp, level, coins }
 }
 
+export function getProgressState(): ProgressState {
+  return getState()
+}
+
 export function getXP() {
   return getState().xp
 }
@@ -43,10 +52,33 @@ export function getCoins() {
   return getState().coins
 }
 
+export async function spendCoins(amount: number): Promise<{ success: boolean; remaining: number }> {
+  const delta = Math.max(0, Math.floor(amount || 0))
+  const uid = getUserId()
+  if (!uid || delta <= 0) {
+    const current = getState().coins
+    return { success: false, remaining: current }
+  }
+
+  const profile = getProfile(uid)
+  const currentCoins = profile?.coins ?? 0
+  if (currentCoins < delta) {
+    return { success: false, remaining: currentCoins }
+  }
+
+  const nextCoins = currentCoins - delta
+  upsertProfile(uid, { coins: nextCoins })
+  const nextState = getState()
+  dispatchUpdate(nextState)
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('coins:spend', { detail: { amount: delta, total: nextState.coins } }))
+  }
+  return { success: true, remaining: nextState.coins }
+}
+
 export function getProgressToNextLevel(): number {
   const { xp } = getState()
-  const pct = ((xp % LEVEL_XP) / LEVEL_XP) * 100
-  return Math.max(0, Math.min(100, pct))
+  return computeProgressPercent(xp)
 }
 
 function dispatchUpdate(state: ProgressState) {
@@ -122,16 +154,25 @@ export function subscribeLevelUp(handler: LevelUpHandler) {
 }
 
 export function useProgression() {
-  const [state, setState] = useState<ProgressState>(getState())
+  const [state, setState] = useState<ProgressState>({ xp: 0, level: 1, coins: 0 })
+  const [progressPercent, setProgressPercent] = useState(0)
   useEffect(() => {
-    setState(getState())
-    const unsub = subscribeProgress((s) => setState(s))
+    const refresh = () => {
+      const next = getState()
+      setState(next)
+      setProgressPercent(computeProgressPercent(next.xp))
+    }
+    refresh()
+    const unsub = subscribeProgress((s) => {
+      setState(s)
+      setProgressPercent(computeProgressPercent(s.xp))
+    })
     return () => unsub()
   }, [])
   return {
     xp: state.xp,
     level: state.level,
     coins: state.coins,
-    progressPercent: getProgressToNextLevel(),
+    progressPercent,
   }
 }

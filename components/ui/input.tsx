@@ -13,7 +13,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className="space-y-2">
         {label && (
-          <label htmlFor={inputId} className="block text-sm font-medium text-white/90">
+          <label htmlFor={inputId} className="block text-[11px] uppercase tracking-[0.12em] text-white/60">
             {label}
           </label>
         )}
@@ -21,7 +21,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           id={inputId}
           ref={ref}
           className={twMerge(
-            'w-full rounded-xl border border-border bg-[var(--panel)] text-white px-4 py-3 text-sm placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-purple/40',
+            'w-full rounded-xl border border-white/10 bg-white/[0.04] text-white px-4 py-3 text-sm placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f6c65b]/30 transition-colors',
             className,
           )}
           {...props}

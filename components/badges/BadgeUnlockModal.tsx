@@ -39,7 +39,7 @@ export function BadgeUnlockModal() {
           <div className="text-sm text-muted">{badge.caption}</div>
           <div className="mt-5 flex justify-center gap-3">
             <Button variant="secondary" onClick={() => setOpen(false)}>Close</Button>
-            <Link href="/app/badges"><Button>View Badges</Button></Link>
+            <Link href="/app/rewards"><Button>View Rewards</Button></Link>
           </div>
         </div>
       </div>

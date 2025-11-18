@@ -5,10 +5,8 @@ import { Badge } from '@/lib/badges/registry'
 
 function Medal({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative grid h-20 w-20 place-items-center rounded-full shadow-[0_10px_30px_rgba(255,215,0,0.35)]">
-      <div className="absolute inset-0 rounded-full bg-[radial-gradient(circle_at_35%_25%,#fff7b3_0%,#ffd700_40%,#b28900_85%)]" />
-      <div className="absolute inset-0 rounded-full bg-[conic-gradient(from_0deg,rgba(255,255,255,0.35)_0%,transparent_15%,transparent_85%,rgba(255,255,255,0.35)_100%)]" />
-      <div className="relative z-10 text-black/80">
+    <div className="relative grid h-14 w-14 place-items-center rounded-full border border-white/12 bg-white/[0.04]">
+      <div className="relative z-10 text-[#f6c65b]">
         {children}
       </div>
     </div>
@@ -17,7 +15,7 @@ function Medal({ children }: { children: React.ReactNode }) {
 
 function Svg({ children }: { children: React.ReactNode }) {
   return (
-    <svg viewBox="0 0 24 24" className="h-10 w-10">
+    <svg viewBox="0 0 24 24" className="h-8 w-8">
       {children}
     </svg>
   )

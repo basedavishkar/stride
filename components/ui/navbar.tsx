@@ -1,20 +1,23 @@
 "use client"
+
 import Link from 'next/link'
-import Image from 'next/image'
 import { Button } from './button'
+import { BrandMark } from './BrandMark'
 
 export function Navbar() {
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-border bg-[var(--panel)]/70 backdrop-blur">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 h-16 flex items-center justify-between text-white">
-        <Link href="/" className="flex items-center gap-2">
-          <Image src="/stride-wordmark.svg" alt="Stride" width={120} height={28} priority />
-        </Link>
-        <nav className="hidden sm:flex items-center gap-2">
-          <Link href="/app"><Button size="md">Open App</Button></Link>
-        </nav>
-        <div className="sm:hidden">
-          <Link href="/app"><Button size="sm">Open</Button></Link>
+    <header className="sticky top-0 z-40 w-full backdrop-blur">
+      <div className="mx-auto flex h-18 max-w-6xl items-center justify-between rounded-b-[28px] border border-white/10 bg-[rgba(12,16,42,0.72)] px-4 py-3 shadow-[0_18px_40px_rgba(4,6,20,0.55)] sm:px-6">
+        <BrandMark href="/" />
+        <div className="flex items-center gap-2">
+          <Link href="/app/home" className="hidden sm:block">
+            <Button size="md" className="gap-2">
+              Launch app
+            </Button>
+          </Link>
+          <Link href="/app/home" className="sm:hidden">
+            <Button size="sm">Launch</Button>
+          </Link>
         </div>
       </div>
     </header>

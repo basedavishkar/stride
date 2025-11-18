@@ -1,5 +1,5 @@
 "use client"
-import { useState } from 'react'
+import { useState, Suspense } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Navbar } from '@/components/ui/navbar'
@@ -7,7 +7,7 @@ import { createSupabaseBrowserClient } from '@/lib/supabase/client'
 import { isMockMode } from '@/lib/runtime'
 import { useSearchParams, useRouter } from 'next/navigation'
 
-export default function SignInPage() {
+function SignInContent() {
   const [email, setEmail] = useState('')
   const [sent, setSent] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -24,6 +24,7 @@ export default function SignInPage() {
       console.warn('Supabase environment variables are not configured. Enable mock mode or provide Supabase credentials.')
       return
     }
+
     setLoading(true)
     try {
       const site = process.env.NEXT_PUBLIC_SITE_URL || window.location.origin
@@ -78,5 +79,13 @@ export default function SignInPage() {
         )}
       </main>
     </div>
+  )
+}
+
+export default function SignInPage() {
+  return (
+    <Suspense fallback={null}>
+      <SignInContent />
+    </Suspense>
   )
 }

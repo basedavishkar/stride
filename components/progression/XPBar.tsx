@@ -27,11 +27,11 @@ export function XPBar({ className }: { className?: string }) {
     <div ref={ref} className={className}>
       <div className="relative">
         <div className="flex items-center justify-between text-sm">
-          <div className="font-medium">Level {level}</div>
-          <div className="text-muted">{Math.floor(progressPercent)}% · {xp} XP · {coins} Coins</div>
+          <div className="font-medium">Tier {level}</div>
+          <div className="text-muted">{Math.floor(progressPercent)}% · {xp} pts · {coins} credits</div>
         </div>
         {xpBurst ? (
-          <div className="pointer-events-none absolute left-1/2 -translate-x-1/2 -top-4 animate-fly text-sm font-extrabold text-gold">+{xpBurst} XP</div>
+          <div className="pointer-events-none absolute left-1/2 -translate-x-1/2 -top-4 animate-fly text-sm font-extrabold text-gold">+{xpBurst} pts</div>
         ) : null}
       </div>
       <div className="mt-2">
