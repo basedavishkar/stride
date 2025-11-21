@@ -4,7 +4,7 @@ import { twMerge } from 'tailwind-merge'
 
 export type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: 'primary' | 'secondary' | 'ghost'
-  size?: 'sm' | 'md' | 'lg'
+  size?: 'sm' | 'md' | 'lg' | 'icon'
   loading?: boolean
 }
 
@@ -19,6 +19,7 @@ function base(variant: ButtonProps['variant'], size: ButtonProps['size']) {
     sm: 'h-8 px-3 text-xs',
     md: 'h-9 px-4 text-sm',
     lg: 'h-10 px-5 text-sm',
+    icon: 'h-9 w-9',
   }[size || 'md']
 
   return twMerge(

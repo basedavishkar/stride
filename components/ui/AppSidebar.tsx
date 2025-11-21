@@ -22,9 +22,8 @@ function NavLink({
   return (
     <Link
       href={href}
-      className={`group relative flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium transition ${
-        active ? 'bg-white/[0.10] text-white' : 'text-white/70 hover:bg-white/[0.06] hover:text-white'
-      }`}
+      className={`group relative flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium transition ${active ? 'bg-white/[0.10] text-white' : 'text-white/70 hover:bg-white/[0.06] hover:text-white'
+        }`}
     >
       <span className="flex items-center gap-2">
         {icon ? <span className="text-base leading-none">{icon}</span> : null}
@@ -53,7 +52,7 @@ export function AppSidebar() {
     <aside className="hidden w-[260px] shrink-0 lg:block">
       <div className="sticky top-4 flex h-[calc(100vh-2rem)] flex-col overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] p-5 shadow-[var(--shadow-soft)]">
         <div className="flex items-center justify-between">
-          <BrandMark compact={false} href="/app/home" />
+          <BrandMark href="/app/home" />
         </div>
         <nav className="mt-6 flex flex-1 flex-col gap-1.5 overflow-y-auto pr-1">
           {APP_NAV_ITEMS.map((item) => (
